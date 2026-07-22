@@ -12,6 +12,7 @@ anar-agent = { workspace = true }
 anar-identity = { workspace = true }
 anar-scheduler = { workspace = true }
 anar-memory = { workspace = true }
+anar-policy = { workspace = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 serde = { workspace = true }
