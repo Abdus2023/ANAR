@@ -1,0 +1,68 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/runtime",
+    "crates/kernel",
+    "crates/agent",
+    "crates/scheduler",
+    "crates/workflow",
+    "crates/memory",
+    "crates/tool",
+    "crates/policy",
+    "crates/storage",
+    "crates/telemetry",
+    "crates/identity",
+    "crates/security",
+    "crates/communication",
+    "crates/event",
+    "crates/workflow-engine",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Agent Runtime Team"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Abdus2023/ANAR"
+description = "An Agentic-Native Async Runtime for Rust"
+
+[workspace.dependencies]
+# Async runtime
+tokio = { version = "1.36", features = ["full"] }
+async-trait = "0.1"
+futures = "0.3"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Utilities
+uuid = { version = "1.7", features = ["v4", "serde"] }
+thiserror = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+dashmap = "5.5"
+parking_lot = "0.12"
+bytes = "1.5"
+chrono = { version = "0.4", features = ["serde"] }
+
+# Collections
+priority-queue = "1.3"
+
+# Internal crates
+anar-runtime = { path = "crates/runtime" }
+anar-kernel = { path = "crates/kernel" }
+anar-agent = { path = "crates/agent" }
+anar-scheduler = { path = "crates/scheduler" }
+anar-workflow = { path = "crates/workflow" }
+anar-memory = { path = "crates/memory" }
+anar-tool = { path = "crates/tool" }
+anar-policy = { path = "crates/policy" }
+anar-storage = { path = "crates/storage" }
+anar-telemetry = { path = "crates/telemetry" }
+anar-identity = { path = "crates/identity" }
+anar-security = { path = "crates/security" }
+anar-communication = { path = "crates/communication" }
+anar-event = { path = "crates/event" }
+anar-workflow-engine = { path = "crates/workflow-engine" }
