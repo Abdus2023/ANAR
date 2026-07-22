@@ -1,0 +1,23 @@
+[package]
+name = "anar-kernel"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Agent Runtime Kernel - coordinates all subsystems"
+
+[dependencies]
+anar-event = { workspace = true }
+anar-agent = { workspace = true }
+anar-identity = { workspace = true }
+anar-scheduler = { workspace = true }
+anar-memory = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+dashmap = { workspace = true }

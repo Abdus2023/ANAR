@@ -1,0 +1,15 @@
+[package]
+name = "anar-tool"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Agent Runtime - tool subsystem (stub)"
+
+[dependencies]
+anar-event = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
