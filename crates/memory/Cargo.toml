@@ -8,7 +8,6 @@ description = "Multi-layer memory system for agents"
 
 [dependencies]
 anar-event = { workspace = true }
-anar-agent = { workspace = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 serde = { workspace = true }

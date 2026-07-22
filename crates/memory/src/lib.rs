@@ -6,15 +6,25 @@
 //! - Semantic Memory: Facts, concepts, and relationships
 //! - Session Memory: Conversation-scoped temporary memory
 
+mod memory;
 mod working;
 mod episodic;
 mod semantic;
 mod session;
 
-pub use working::*;
-pub use episodic::*;
-pub use semantic::*;
-pub use session::*;
+// Re-export the canonical types from memory.rs first
+pub use memory::*;
+
+// Re-export layer-specific types, but NOT their local MemoryError duplicates
+pub use working::{WorkingMemory, WorkingItem};
+pub use episodic::{EpisodicMemory, Episode, EventType};
+pub use semantic::{SemanticMemory, Fact, Concept, Relationship, MemoryStats};
+pub use session::{SessionMemory, Session, Message, MessageRole, SessionContext, SessionError};
+
+// Re-export sub-module specific errors under qualified names to avoid collision
+pub use working::MemoryError as WorkingMemoryError;
+pub use episodic::MemoryError as EpisodicMemoryError;
+pub use semantic::MemoryError as SemanticMemoryError;
 
 /// Unified memory interface combining all memory layers
 pub struct MemorySystem {
@@ -35,7 +45,7 @@ impl MemorySystem {
     }
 
     /// Consolidate memories across layers
-    pub async fn consolidate(&self) -> Result<ConsolidationResult, crate::semantic::MemoryError> {
+    pub async fn consolidate(&self) -> Result<ConsolidationResult, SemanticMemoryError> {
         let new_concepts = self.semantic.consolidate().await?;
 
         Ok(ConsolidationResult {
@@ -101,7 +111,7 @@ mod tests {
         // Store episodic memory
         let episode = Episode::new(
             "test_event".to_string(),
-            EventType::ToolExecution,
+            EventType::ToolExecuted,
             serde_json::json!({"result": "success"}),
         ).with_agent(agent_id.clone());
         mem.episodic.store(agent_id.clone(), episode).await.unwrap();

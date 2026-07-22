@@ -1,16 +1,12 @@
 use std::sync::Arc;
-use tokio::sync::{mpsc, RwLock};
-use tracing::{debug, info, warn, error};
+use tokio::sync::{Semaphore, RwLock};
+use tracing::{debug, info, warn};
 
-use anar_agent::{
-    Agent, AgentContext, AgentError, AgentHandle, AgentRegistry,
-    AgentState, LifecycleManager, LifecycleError,
-    Observation, Plan, ActionResult,
-};
-use anar_event::{Event, EventBus, RuntimeEvent, AgentId, Goal, Priority};
+use anar_agent::{Agent, AgentContext, AgentRegistry};
+use anar_event::{EventBus, RuntimeEvent, AgentId, Goal, Priority};
 use anar_identity::Identity;
-use anar_memory::{Memory, MemoryEntry, MemoryType, WorkingMemory, EpisodicMemory};
-use anar_scheduler::{AgentScheduler, ScheduledAgent, DefaultPolicy, ResourceBudget};
+use anar_memory::{WorkingMemory, EpisodicMemory};
+use anar_scheduler::{AgentScheduler, ScheduledAgent, DefaultPolicy};
 
 /// Agent Runtime Kernel
 ///
@@ -31,11 +27,8 @@ pub struct AgentKernel {
     /// Episodic memory
     episodic_memory: Arc<EpisodicMemory>,
     
-    /// Event channel sender
-    event_sender: mpsc::Sender<Event>,
-    
-    /// Event channel receiver
-    event_receiver: Arc<RwLock<mpsc::Receiver<Event>>>,
+    /// Concurrency limiter
+    concurrency_limiter: Arc<Semaphore>,
     
     /// Shutdown flag
     shutdown: Arc<RwLock<bool>>,
@@ -44,7 +37,6 @@ pub struct AgentKernel {
 impl AgentKernel {
     /// Create a new kernel
     pub fn new(config: KernelConfig) -> Self {
-        let (event_sender, event_receiver) = mpsc::channel(1000);
         let scheduler = Arc::new(AgentScheduler::new(
             Arc::new(DefaultPolicy),
             config.max_concurrent_agents,
@@ -55,9 +47,8 @@ impl AgentKernel {
             event_bus: EventBus::new(config.event_bus_capacity),
             scheduler,
             working_memory: Arc::new(WorkingMemory::new(100)),
-            episodic_memory: Arc::new(EpisodicMemory::new()),
-            event_sender,
-            event_receiver: Arc::new(RwLock::new(event_receiver)),
+            episodic_memory: Arc::new(EpisodicMemory::new(10_000)),
+            concurrency_limiter: Arc::new(Semaphore::new(config.max_concurrent_agents)),
             shutdown: Arc::new(RwLock::new(false)),
         }
     }
@@ -73,8 +64,9 @@ impl AgentKernel {
         // Create identity
         let identity = Identity::new(format!("agent-{}", agent_id.0));
         
-        // Create context
-        let ctx = AgentContext::new(identity, self.event_sender.clone());
+        // Create a throwaway event sender for the context (agents use the event bus)
+        let (tx, _rx) = tokio::sync::mpsc::channel(1);
+        let ctx = AgentContext::new(identity, tx);
         
         // Initialize agent
         agent.initialize(ctx).await
@@ -116,6 +108,9 @@ impl AgentKernel {
     }
     
     /// Run the kernel event loop
+    ///
+    /// Dispatches agents concurrently using tokio tasks, bounded by
+    /// a semaphore that enforces `max_concurrent_agents`.
     pub async fn run(&self) -> Result<(), KernelError> {
         info!("Kernel starting...");
         
@@ -126,7 +121,7 @@ impl AgentKernel {
             },
         ).await.map_err(|e| KernelError::EventError(e.to_string()))?;
         
-        // Main scheduling loop
+        // Main scheduling loop — dispatches agents concurrently
         loop {
             if *self.shutdown.read().await {
                 info!("Kernel shutting down...");
@@ -135,14 +130,30 @@ impl AgentKernel {
             
             // Get next agent to schedule
             if let Some(scheduled) = self.scheduler.schedule_next().await {
-                debug!("Executing agent: {:?}", scheduled.agent_id);
+                let agent_id = scheduled.agent_id.clone();
+                debug!("Dispatching agent: {:?}", agent_id);
                 
-                // Execute the agent
-                if let Err(e) = self.execute_agent(&scheduled.agent_id).await {
-                    warn!("Agent execution failed: {:?}", e);
-                }
+                // Acquire a concurrency permit
+                let permit = self.concurrency_limiter.clone().acquire_owned().await
+                    .map_err(|e| KernelError::AgentError(e.to_string()))?;
+                
+                // Clone the shared state needed for execution
+                let agents = self.agents.clone_handle();
+                let scheduler = self.scheduler.clone();
+                let event_bus = self.event_bus.clone();
+                
+                // Spawn a tokio task for concurrent execution
+                tokio::spawn(async move {
+                    let _permit = permit; // held until task completes
+                    
+                    if let Err(e) = Self::execute_agent_static(
+                        &agents, &scheduler, &event_bus, &agent_id,
+                    ).await {
+                        warn!("Agent {:?} execution failed: {:?}", agent_id, e);
+                    }
+                });
             } else {
-                // No agents ready, wait a bit
+                // No agents ready — back off briefly
                 tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
             }
         }
@@ -150,20 +161,41 @@ impl AgentKernel {
         Ok(())
     }
     
-    /// Execute a single agent step
-    async fn execute_agent(&self, agent_id: &AgentId) -> Result<(), KernelError> {
-        let handle = self.agents.get(agent_id)
+    /// Execute a single agent step (static version for use in spawned tasks)
+    async fn execute_agent_static(
+        agents: &AgentRegistry,
+        scheduler: &Arc<AgentScheduler>,
+        event_bus: &EventBus,
+        agent_id: &AgentId,
+    ) -> Result<(), KernelError> {
+        let handle = agents.get(agent_id)
             .ok_or_else(|| KernelError::AgentNotFound(agent_id.0.clone()))?;
         
         let mut agent = handle.agent.write().await;
         
         // Check if completed
         if agent.is_completed() {
+            let _ = event_bus.publish_runtime_event(
+                agent_id.clone(),
+                RuntimeEvent::AgentCompleted {
+                    agent_id: agent_id.clone(),
+                    timestamp: chrono::Utc::now(),
+                },
+            ).await;
             return Ok(());
         }
         
+        // Publish start event
+        let _ = event_bus.publish_runtime_event(
+            agent_id.clone(),
+            RuntimeEvent::AgentStarted {
+                agent_id: agent_id.clone(),
+                timestamp: chrono::Utc::now(),
+            },
+        ).await;
+        
         // Observe
-        let observation = agent.observe().await
+        let _observation = agent.observe().await
             .map_err(|e| KernelError::AgentError(e.to_string()))?;
         
         // Plan
@@ -185,8 +217,16 @@ impl AgentKernel {
         // Re-schedule if not completed
         if !agent.is_completed() {
             let scheduled = ScheduledAgent::new(agent_id.clone(), Priority::Normal);
-            self.scheduler.yield_agent(scheduled).await
+            scheduler.yield_agent(scheduled).await
                 .map_err(|e| KernelError::SchedulerError(e.to_string()))?;
+        } else {
+            let _ = event_bus.publish_runtime_event(
+                agent_id.clone(),
+                RuntimeEvent::AgentCompleted {
+                    agent_id: agent_id.clone(),
+                    timestamp: chrono::Utc::now(),
+                },
+            ).await;
         }
         
         Ok(())
