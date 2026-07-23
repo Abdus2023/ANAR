@@ -1,6 +1,8 @@
 # ANAR - Agentic-Native Async Runtime
 
-A revolutionary async runtime for Rust that treats **agents** (not futures) as the primary scheduling unit.
+**v0.1.0-alpha** — A revolutionary async runtime for Rust that treats **agents** (not futures) as the primary scheduling unit.
+
+> ⚠️ **Alpha Release**: Core architecture is complete with concurrent agent execution. See [CHANGELOG.md](./CHANGELOG.md) for details.
 
 ## Overview
 
@@ -123,9 +125,14 @@ cargo build
 ## Running Examples
 
 ```bash
+# Simple agent with full lifecycle
 cargo run --example basic_agent
+
+# Multiple agents running concurrently
 cargo run --example multi_agent
-cargo run --example workflow_demo
+
+# Multi-phase research agent with memory and events
+cargo run --example advanced_agent
 ```
 
 ## Testing

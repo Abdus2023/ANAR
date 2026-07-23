@@ -6,6 +6,7 @@ use crate::{Agent, AgentError, AgentState};
 use anar_event::AgentId;
 
 /// Agent handle for managing a running agent
+#[derive(Clone)]
 pub struct AgentHandle {
     pub id: AgentId,
     pub state: Arc<RwLock<AgentState>>,
@@ -39,16 +40,22 @@ impl AgentHandle {
 }
 
 /// Registry for managing agents
+#[derive(Clone)]
 pub struct AgentRegistry {
-    agents: DashMap<AgentId, AgentHandle>,
+    agents: Arc<DashMap<AgentId, AgentHandle>>,
 }
 
 impl AgentRegistry {
     /// Create a new agent registry
     pub fn new() -> Self {
         Self {
-            agents: DashMap::new(),
+            agents: Arc::new(DashMap::new()),
         }
+    }
+    
+    /// Get a clone of this registry handle (cheap Arc clone)
+    pub fn clone_handle(&self) -> Self {
+        self.clone()
     }
     
     /// Register an agent
