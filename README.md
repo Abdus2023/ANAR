@@ -125,7 +125,9 @@ cargo build
 ```bash
 cargo run --example basic_agent
 cargo run --example multi_agent
+cargo run --example advanced_agent
 cargo run --example workflow_demo
+cargo run --example memory_demo
 ```
 
 ## Testing
@@ -159,6 +161,7 @@ See also: [ARCHITECTURE.md](./ARCHITECTURE.md) for system diagrams and crate dep
 | `anar-tool` | Tool registry, discovery, sandboxing | ✅ Interfaces |
 | `anar-workflow` | Workflow graphs and FSMs | ✅ Interfaces |
 | `anar-workflow-engine` | Durable workflow execution | ✅ Working |
+| `anar-mcp` | Model Context Protocol (MCP) types + in-process transport | ✅ Working |
 | `anar-communication` | Agent messaging + mailboxes | ✅ Interfaces |
 | `anar-security` | Sandboxing, capabilities | ✅ Interfaces |
 | `anar-storage` | Checkpoints, snapshots | ✅ Interfaces |

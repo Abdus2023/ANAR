@@ -4,7 +4,9 @@ use tokio::sync::RwLock;
 use serde::{Serialize, Deserialize};
 use chrono::{DateTime, Utc};
 
-use anar_agent::AgentId;
+use anar_event::AgentId;
+
+use crate::MemoryError;
 
 /// Semantic memory layer - stores facts, knowledge, and relationships
 pub struct SemanticMemory {
@@ -196,14 +198,6 @@ pub struct MemoryStats {
     pub fact_count: usize,
     pub concept_count: usize,
     pub relationship_count: usize,
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum MemoryError {
-    #[error("Storage error: {0}")]
-    StorageError(String),
-    #[error("Not found: {0}")]
-    NotFound(String),
 }
 
 #[cfg(test)]

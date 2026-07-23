@@ -5,6 +5,8 @@ use chrono::{DateTime, Utc};
 
 use anar_event::AgentId;
 
+use crate::MemoryError;
+
 /// Episodic memory - stores agent experiences and events
 pub struct EpisodicMemory {
     episodes: Arc<RwLock<std::collections::HashMap<AgentId, Vec<Episode>>>>,
@@ -193,12 +195,6 @@ impl Default for EpisodicMemory {
     fn default() -> Self {
         Self::new(10000)
     }
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum MemoryError {
-    #[error("Storage error: {0}")]
-    StorageError(String),
 }
 
 #[cfg(test)]

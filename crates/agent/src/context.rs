@@ -1,4 +1,4 @@
-use anar_event::{AgentId, Goal};
+use anar_event::{AgentId, Goal, EventBus};
 use anar_identity::Identity;
 
 /// Agent context provided during execution
@@ -9,8 +9,8 @@ pub struct AgentContext {
     /// Agent's identity
     pub identity: Identity,
     
-    /// Event sender for publishing events
-    pub event_sender: tokio::sync::mpsc::Sender<anar_event::Event>,
+    /// Event bus for publishing runtime events
+    pub event_bus: EventBus,
     
     /// Memory handle (placeholder for full memory system)
     pub memory_handle: Option<MemoryHandle>,
@@ -43,13 +43,10 @@ pub struct PolicyContext {
 
 impl AgentContext {
     /// Create a new agent context
-    pub fn new(
-        identity: Identity,
-        event_sender: tokio::sync::mpsc::Sender<anar_event::Event>,
-    ) -> Self {
+    pub fn new(identity: Identity, event_bus: EventBus) -> Self {
         Self {
             identity,
-            event_sender,
+            event_bus,
             memory_handle: None,
             tool_handle: None,
             policy_context: PolicyContext::default(),
@@ -61,11 +58,10 @@ impl AgentContext {
         &self.identity.agent_id
     }
     
-    /// Publish an event
+    /// Publish an event to the runtime event bus
     pub async fn publish_event(&self, event: anar_event::RuntimeEvent) -> Result<(), String> {
-        let event = anar_event::Event::new(self.identity.agent_id.clone(), event);
-        self.event_sender
-            .send(event)
+        self.event_bus
+            .publish_runtime_event(self.identity.agent_id.clone(), event)
             .await
             .map_err(|e| e.to_string())
     }

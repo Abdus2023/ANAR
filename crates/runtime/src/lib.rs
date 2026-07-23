@@ -36,4 +36,5 @@ pub use anar_event::{AgentId, Goal, Priority, RuntimeEvent, EventBus};
 pub use anar_identity::Identity;
 pub use anar_kernel::{AgentKernel, KernelConfig, KernelError};
 pub use anar_memory::{Memory, MemoryEntry, MemoryType, WorkingMemory, EpisodicMemory};
+pub use anar_mcp;
 pub use anar_scheduler::{AgentScheduler, ScheduledAgent, ResourceBudget};
