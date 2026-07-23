@@ -16,6 +16,7 @@ members = [
     "crates/communication",
     "crates/event",
     "crates/workflow-engine",
+    "crates/mcp",
 ]
 
 [workspace.package]
@@ -66,3 +67,4 @@ anar-security = { path = "crates/security" }
 anar-communication = { path = "crates/communication" }
 anar-event = { path = "crates/event" }
 anar-workflow-engine = { path = "crates/workflow-engine" }
+anar-mcp = { path = "crates/mcp" }

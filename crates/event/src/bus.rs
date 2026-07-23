@@ -44,11 +44,21 @@ impl EventBus {
     /// Publish an event to all subscribers
     pub async fn publish(&self, event: Event) -> Result<(), EventBusError> {
         debug!("Publishing event: {:?}", event.event);
-        
+
+        // The event bus is an observability best-effort channel. If no
+        // subscriber has attached yet (e.g. the kernel publishes lifecycle
+        // events before any listener subscribes), a `broadcast` send would
+        // return an error. We treat "nobody is listening" as a successful
+        // no-op rather than failing the caller, otherwise core operations
+        // like spawning an agent would break whenever no subscriber exists.
+        if self.sender.receiver_count() == 0 {
+            return Ok(());
+        }
+
         self.sender.send(event).map_err(|e| {
             EventBusError::SendError(e.to_string())
         })?;
-        
+
         Ok(())
     }
     

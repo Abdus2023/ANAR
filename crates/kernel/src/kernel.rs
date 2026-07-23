@@ -1,16 +1,15 @@
 use std::sync::Arc;
-use tokio::sync::{mpsc, RwLock};
-use tracing::{debug, info, warn, error};
+use tokio::sync::RwLock;
+use tracing::{debug, info, warn};
 
 use anar_agent::{
-    Agent, AgentContext, AgentError, AgentHandle, AgentRegistry,
-    AgentState, LifecycleManager, LifecycleError,
-    Observation, Plan, ActionResult,
+    Agent, AgentContext, AgentError, AgentRegistry,
+    AgentState, Observation, Plan, ActionResult,
 };
-use anar_event::{Event, EventBus, RuntimeEvent, AgentId, Goal, Priority};
+use anar_event::{EventBus, RuntimeEvent, AgentId, Goal, Priority};
 use anar_identity::Identity;
-use anar_memory::{Memory, MemoryEntry, MemoryType, WorkingMemory, EpisodicMemory};
-use anar_scheduler::{AgentScheduler, ScheduledAgent, DefaultPolicy, ResourceBudget};
+use anar_memory::{WorkingMemory, EpisodicMemory};
+use anar_scheduler::{AgentScheduler, ScheduledAgent, DefaultPolicy};
 
 /// Agent Runtime Kernel
 ///
@@ -31,12 +30,6 @@ pub struct AgentKernel {
     /// Episodic memory
     episodic_memory: Arc<EpisodicMemory>,
     
-    /// Event channel sender
-    event_sender: mpsc::Sender<Event>,
-    
-    /// Event channel receiver
-    event_receiver: Arc<RwLock<mpsc::Receiver<Event>>>,
-    
     /// Shutdown flag
     shutdown: Arc<RwLock<bool>>,
 }
@@ -44,7 +37,6 @@ pub struct AgentKernel {
 impl AgentKernel {
     /// Create a new kernel
     pub fn new(config: KernelConfig) -> Self {
-        let (event_sender, event_receiver) = mpsc::channel(1000);
         let scheduler = Arc::new(AgentScheduler::new(
             Arc::new(DefaultPolicy),
             config.max_concurrent_agents,
@@ -56,8 +48,6 @@ impl AgentKernel {
             scheduler,
             working_memory: Arc::new(WorkingMemory::new(100)),
             episodic_memory: Arc::new(EpisodicMemory::new()),
-            event_sender,
-            event_receiver: Arc::new(RwLock::new(event_receiver)),
             shutdown: Arc::new(RwLock::new(false)),
         }
     }
@@ -74,7 +64,7 @@ impl AgentKernel {
         let identity = Identity::new(format!("agent-{}", agent_id.0));
         
         // Create context
-        let ctx = AgentContext::new(identity, self.event_sender.clone());
+        let ctx = AgentContext::new(identity, self.event_bus.clone());
         
         // Initialize agent
         agent.initialize(ctx).await

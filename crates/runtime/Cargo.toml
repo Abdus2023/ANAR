@@ -13,6 +13,7 @@ anar-event = { workspace = true }
 anar-identity = { workspace = true }
 anar-scheduler = { workspace = true }
 anar-memory = { workspace = true }
+anar-mcp = { workspace = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 serde = { workspace = true }
@@ -33,3 +34,14 @@ path = "examples/multi_agent.rs"
 [[example]]
 name = "advanced_agent"
 path = "examples/advanced_agent.rs"
+
+[[example]]
+name = "workflow_demo"
+path = "examples/workflow_demo.rs"
+
+[[example]]
+name = "memory_demo"
+path = "examples/memory_demo.rs"
+
+[dev-dependencies]
+anar-workflow-engine = { workspace = true }

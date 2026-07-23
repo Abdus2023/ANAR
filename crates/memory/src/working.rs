@@ -6,6 +6,8 @@ use chrono::{DateTime, Utc};
 
 use anar_event::AgentId;
 
+use crate::MemoryError;
+
 /// Working memory - fast, volatile, agent-local storage
 pub struct WorkingMemory {
     items: Arc<RwLock<std::collections::HashMap<AgentId, VecDeque<WorkingItem>>>>,
@@ -126,16 +128,6 @@ impl Default for WorkingMemory {
     fn default() -> Self {
         Self::new(1000)
     }
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum MemoryError {
-    #[error("Storage error: {0}")]
-    StorageError(String),
-    #[error("Not found: {0}")]
-    NotFound(String),
-    #[error("Capacity exceeded")]
-    CapacityExceeded,
 }
 
 #[cfg(test)]

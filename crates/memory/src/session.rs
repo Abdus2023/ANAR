@@ -4,7 +4,7 @@ use tokio::sync::RwLock;
 use serde::{Serialize, Deserialize};
 use chrono::{DateTime, Utc};
 
-use anar_agent::AgentId;
+use anar_event::AgentId;
 
 /// Session memory - conversation-scoped temporary memory
 pub struct SessionMemory {

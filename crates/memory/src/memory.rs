@@ -113,10 +113,16 @@ pub trait Memory: Send + Sync {
 pub enum MemoryError {
     #[error("Memory not found: {0}")]
     NotFound(String),
-    
+
     #[error("Memory access denied: {0}")]
     AccessDenied(String),
-    
+
     #[error("Memory storage error: {0}")]
     StorageError(String),
+
+    #[error("Memory capacity exceeded")]
+    CapacityExceeded,
+
+    #[error("Serialization error: {0}")]
+    SerializationError(String),
 }

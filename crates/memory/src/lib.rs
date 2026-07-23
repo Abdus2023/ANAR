@@ -10,11 +10,15 @@ mod working;
 mod episodic;
 mod semantic;
 mod session;
+mod vector;
+mod memory;
 
 pub use working::*;
 pub use episodic::*;
 pub use semantic::*;
 pub use session::*;
+pub use vector::*;
+pub use memory::*;
 
 /// Unified memory interface combining all memory layers
 pub struct MemorySystem {
@@ -22,6 +26,8 @@ pub struct MemorySystem {
     pub episodic: EpisodicMemory,
     pub semantic: SemanticMemory,
     pub session: SessionMemory,
+    /// Local vector index for embedding/semantic search.
+    pub vector: VectorMemory,
 }
 
 impl MemorySystem {
@@ -31,11 +37,12 @@ impl MemorySystem {
             episodic: EpisodicMemory::new(10000),
             semantic: SemanticMemory::new(),
             session: SessionMemory::new(1000),
+            vector: VectorMemory::new(256),
         }
     }
 
     /// Consolidate memories across layers
-    pub async fn consolidate(&self) -> Result<ConsolidationResult, crate::semantic::MemoryError> {
+    pub async fn consolidate(&self) -> Result<ConsolidationResult, crate::MemoryError> {
         let new_concepts = self.semantic.consolidate().await?;
 
         Ok(ConsolidationResult {
@@ -55,6 +62,7 @@ impl MemorySystem {
             semantic_concepts: semantic_stats.concept_count,
             semantic_relationships: semantic_stats.relationship_count,
             session_count: self.session.sessions.read().await.len(),
+            vector_count: self.vector.count().await,
         }
     }
 }
@@ -79,6 +87,7 @@ pub struct SystemMemoryStats {
     pub semantic_concepts: usize,
     pub semantic_relationships: usize,
     pub session_count: usize,
+    pub vector_count: usize,
 }
 
 #[cfg(test)]
