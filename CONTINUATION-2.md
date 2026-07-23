@@ -213,3 +213,40 @@ empty `Kernel*` backends have been addressed, plus new crates (`anar-mcp`,
 vector memory) and examples (`workflow_demo`, `memory_demo`). The only
 remaining uncertainty is compiler-only details (borrow/trait edge cases),
 because this sandbox has no Rust toolchain.
+
+---
+
+## 2026-07-23 addendum (Arena session on branch `arena/019f8bdd-anar`)
+
+### 9. Additional static-audit findings
+- **Orphaned `memory.rs` module (compile error).** `crates/memory/src/lib.rs`
+  referenced `crate::MemoryError` (from `consolidate` and from
+  `working`/`semantic`/`episodic`), but `memory.rs` was never declared with
+  `mod memory;` — so the canonical `MemoryError` (and `MemoryEntry`,
+  `MemoryType`, `Memory` trait) were unreachable and every consumer failed to
+  resolve the name. Fixed by adding `mod memory;` and `pub use memory::*;` to
+  `crates/memory/src/lib.rs`. No name collisions: those types are defined only
+  in `memory.rs`.
+- Verified there are **no other orphaned module files** across the workspace,
+  and that key dependency declarations (`chrono` in `kernel`; `anar-mcp` /
+  `anar-workflow-engine` in `runtime`; `chrono` in `security`) are present.
+- Reviewed every changed crate end-to-end: `event`, `memory` (+`vector`),
+  `agent`, `kernel`, `runtime`, `mcp`, `storage`, `telemetry`, `communication`,
+  `security`, `workflow-engine`. All four new `Kernel*` backend impls are
+  internally consistent (trait + impl co-located in their crate).
+
+### 10. New: MCP Stdio transport
+- Added `crates/mcp/src/transport.rs` with `serve_stdio<R, W>` (newline-delimited
+  JSON-RPC over any `AsyncRead`/`AsyncWrite`) and `serve_stdin_stdout` (the
+  classic MCP stdio server role). `mod transport; pub use transport::*;` wired
+  into `lib.rs`, and the crate-level doc updated to list the three transports.
+- Closes a previously-open gap ("`anar-mcp` only has an in-process mpsc
+  transport; no Stdio/HTTP `McpTransport`"). HTTP transport remains future work.
+
+### 11. Commit
+- Committed as `70081bc` on `arena/019f8bdd-anar` (31 files, +2037/-61): the
+  memory-module fix plus all prior-session work (backends, vector memory, MCP,
+  workflow executor, examples, docs).
+- **Caveat unchanged:** still no Rust toolchain / network in this sandbox, so
+  all verification remains static (reading). `cargo build` / `cargo test`
+  cannot be run here and must be run once a toolchain is available.

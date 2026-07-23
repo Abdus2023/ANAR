@@ -1,15 +1,23 @@
 //! Model Context Protocol (MCP) support for ANAR.
 //!
-//! This crate models the MCP wire protocol (JSON-RPC 2.0 based) and provides a
-//! dependency-free, in-process transport so agents can expose and consume
-//! tools/resources following the MCP specification. The transport-agnostic
-//! [`McpServer::handle`] can be wrapped by Stdio or HTTP transports in the
-//! future without changing the protocol types.
+//! This crate models the MCP wire protocol (JSON-RPC 2.0 based) and provides
+//! transports so agents can expose and consume tools/resources following the
+//! MCP specification:
+//!
+//! * [`McpServer::handle`] — transport-agnostic request routing.
+//! * [`serve_stdio`] / [`serve_stdin_stdout`] — newline-delimited JSON-RPC over
+//!   any `AsyncRead`/`AsyncWrite` pair (the classic MCP stdio server role).
+//! * [`channel`] / [`McpClient`] / [`McpServerEndpoint`] — an in-process
+//!   `tokio::mpsc` transport for embedding and tests.
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::mpsc;
+
+mod transport;
+
+pub use transport::*;
 
 // ---------------------------------------------------------------------------
 // JSON-RPC 2.0 envelope
